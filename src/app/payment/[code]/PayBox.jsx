@@ -53,6 +53,20 @@ export default function PayBox({ code, methods, amount, bogClientId }) {
 
   // installment / BNPL: the bank's window opens here, the client picks months there
   const payByLoan = async () => {
+    // ask the bank first: if installment isn't available, say so right away
+    const check = await fetch('https://api.bog.ge/payments/v1/ecommerce/installment/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount, bnpl: method === 'bnpl', client_id: bogClientId }),
+    }).catch(() => null)
+    if (!check?.ok) {
+      throw new Error(
+        method === 'bnpl'
+          ? 'ნაწილ-ნაწილ გადახდა ამ თანხაზე ახლა მიუწვდომელია. აირჩიე „ბარათით“ ან დაგვიკავშირდი.'
+          : 'განვადება ამ თანხაზე ახლა მიუწვდომელია. აირჩიე „ბარათით“ ან დაგვიკავშირდი.'
+      )
+    }
+
     let BOG
     try {
       BOG = await loadBogSdk(bogClientId)
