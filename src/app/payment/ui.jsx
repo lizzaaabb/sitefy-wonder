@@ -24,6 +24,11 @@ export function Shell({ eyebrow, children }) {
         <PayIcon name="lock" />
         გადახდა ხდება საქართველოს ბანკის დაცულ გვერდზე. ბარათის მონაცემები ჩვენთან არ ინახება.
       </p>
+      <p className="pay-legal">
+        <a href="/geo/refund-policy">დაბრუნების პოლიტიკა</a>
+        <i aria-hidden="true" />
+        <a href="/geo/privacy">კონფიდენციალურობა</a>
+      </p>
     </main>
   )
 }

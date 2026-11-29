@@ -62,3 +62,34 @@
     justify-self: center;
   }
 }
+
+/* refund + privacy links */
+.footer-legal {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding-top: 6px;
+}
+.footer-legal a {
+  color: #ffffff8c;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.footer-legal a:hover {
+  color: #fff;
+}
+.footer-legal i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff6;
+}
+[data-lang="ar"] .footer-legal {
+  font-family: var(--font-ar), sans-serif;
+  letter-spacing: 0;
+  font-size: 12px;
+}
