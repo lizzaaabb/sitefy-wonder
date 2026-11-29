@@ -55,7 +55,7 @@ async function Payment({ params }) {
       <Summary link={link} />
       <p className="pay-amount">{formatGel(link.amount)}</p>
       <div className="pay-divider" />
-      <PayBox code={link.code} methods={link.methods} />
+      <PayBox code={link.code} methods={link.methods} amount={link.amount} bogClientId={process.env.BOG_CLIENT_ID || ''} />
     </Shell>
   )
 }

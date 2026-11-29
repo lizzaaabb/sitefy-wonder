@@ -1,7 +1,10 @@
 import { paymentLinks } from '@/lib/payments/db'
 import { createBogOrder } from '@/lib/payments/bog'
 
-// Client pressed "pay": create the order at the bank and send them there
+const LOAN_METHODS = new Set(['bnpl', 'loan'])
+
+// Client pressed "pay": create the order at the bank.
+// Card -> returns the bank page address. Installment / BNPL -> returns the order id for the bank's window.
 export async function POST(req) {
   let body
   try {
@@ -12,6 +15,17 @@ export async function POST(req) {
 
   const code = String(body?.code || '').toLowerCase()
   const method = String(body?.method || '')
+
+  // months + condition chosen in the bank's calculator
+  let loan = null
+  if (LOAN_METHODS.has(method)) {
+    const month = Number(body?.loan?.month)
+    if (!Number.isInteger(month) || month < 1 || month > 120) {
+      return Response.json({ error: 'აირჩიე თვეების რაოდენობა' }, { status: 400 })
+    }
+    const type = body?.loan?.type == null ? '' : String(body.loan.type).slice(0, 64)
+    loan = { month, ...(type ? { type } : {}) }
+  }
 
   const col = await paymentLinks()
   const link = await col.findOne({ code })
@@ -31,21 +45,26 @@ export async function POST(req) {
       title: link.service,
       externalId,
       method,
+      loan,
       urls: {
         success: `${site}/payment/${code}/success`,
         fail: `${site}/payment/${code}/fail`,
-        callback: `${site.startsWith('https://') ? site : 'https://sitefy.ge'}/api/payment/callback`, // bank needs https (localhost isn't)
+        callback: `${site.startsWith('https://') ? site : 'https://sitefy.ge'}/api/payment/callback`, // bank needs https
       },
     })
     await col.updateOne(
       { _id: link._id },
-      { $push: { attempts: { orderId, externalId, method, status: 'created', createdAt: new Date() } } }
+      { $push: { attempts: { orderId, externalId, method, loan, status: 'created', createdAt: new Date() } } }
     )
-    return Response.json({ url: redirectUrl })
+    return Response.json({ url: redirectUrl, orderId })
   } catch (e) {
     console.error('payment start', e)
+    const byMethod = {
+      bnpl: 'ნაწილ-ნაწილ გადახდა ამ თანხაზე ახლა მიუწვდომელია. აირჩიე „ბარათით“ ან დაგვიკავშირდი.',
+      loan: 'განვადება ამ თანხაზე ახლა მიუწვდომელია. აირჩიე „ბარათით“ ან დაგვიკავშირდი.',
+    }
     return Response.json(
-      { error: 'ბანკთან კავშირი ვერ მოხერხდა. სცადე ცოტა ხანში ან დაგვიკავშირდი.' },
+      { error: byMethod[method] || 'ბანკთან კავშირი ვერ მოხერხდა. სცადე ცოტა ხანში ან დაგვიკავშირდი.' },
       { status: 502 }
     )
   }

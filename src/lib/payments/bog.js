@@ -34,7 +34,7 @@ async function getToken() {
 }
 
 // Creates an order at the bank and returns the bank's payment page address
-export async function createBogOrder({ amount, title, externalId, method, urls }) {
+export async function createBogOrder({ amount, title, externalId, method, urls, loan = null }) {
   const token = await getToken()
   const res = await fetch(`${API}/ecommerce/orders`, {
     method: 'POST',
@@ -60,6 +60,7 @@ export async function createBogOrder({ amount, title, externalId, method, urls }
       },
       redirect_urls: { success: urls.success, fail: urls.fail },
       payment_method: BOG_METHODS[method],
+      ...(loan ? { config: { loan } } : {}),
     }),
     cache: 'no-store',
   })

@@ -4,7 +4,31 @@ import { useEffect, useState } from 'react'
 import { METHOD_INFO } from '@/lib/payments/money'
 import { PayIcon } from '../ui'
 
-export default function PayBox({ code, methods }) {
+// Bank of Georgia calculator (month picker for installment / BNPL), loaded only when needed
+function loadBogSdk(clientId) {
+  if (window.BOG?.Calculator) return Promise.resolve(window.BOG)
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = `https://webstatic.bog.ge/bog-sdk/bog-sdk.js?version=2&client_id=${encodeURIComponent(clientId)}`
+    s.async = true
+    s.onload = () => (window.BOG?.Calculator ? resolve(window.BOG) : reject(new Error('sdk')))
+    s.onerror = () => reject(new Error('sdk'))
+    document.head.appendChild(s)
+  })
+}
+
+async function startPayment(body) {
+  const res = await fetch('/api/payment/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'შეცდომა. სცადე თავიდან.')
+  return data
+}
+
+export default function PayBox({ code, methods, amount, bogClientId }) {
   const [method, setMethod] = useState(methods[0])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -16,21 +40,48 @@ export default function PayBox({ code, methods }) {
     return () => window.removeEventListener('pageshow', onShow)
   }, [])
 
+  const fail = (message) => {
+    setError(message)
+    setBusy(false)
+  }
+
+  const payByCard = async () => {
+    const data = await startPayment({ code, method })
+    if (!data.url) throw new Error('შეცდომა. სცადე თავიდან.')
+    window.location.href = data.url
+  }
+
+  // installment / BNPL: the bank's window opens here, the client picks months there
+  const payByLoan = async () => {
+    let BOG
+    try {
+      BOG = await loadBogSdk(bogClientId)
+    } catch {
+      throw new Error('ბანკის ფანჯარა ვერ ჩაიტვირთა. სცადე თავიდან ან აირჩიე „ბარათით“.')
+    }
+    BOG.Calculator.open({
+      amount,
+      bnpl: method === 'bnpl',
+      onClose: () => setBusy(false),
+      onRequest: (selected, successCb, closeCb) => {
+        startPayment({ code, method, loan: { month: selected?.month, type: selected?.discount_code } })
+          .then((data) => successCb(data.orderId))
+          .catch((e) => {
+            closeCb()
+            fail(e.message)
+          })
+      },
+    })
+  }
+
   const pay = async () => {
     setBusy(true)
     setError('')
     try {
-      const res = await fetch('/api/payment/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, method }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.url) throw new Error(data.error || 'შეცდომა. სცადე თავიდან.')
-      window.location.href = data.url
+      if (method === 'card') await payByCard()
+      else await payByLoan()
     } catch (e) {
-      setError(e.message)
-      setBusy(false)
+      fail(e.message)
     }
   }
 
@@ -68,7 +119,7 @@ export default function PayBox({ code, methods }) {
         {busy ? (
           <>
             <span className="pay-spinner" aria-hidden="true" />
-            გადამისამართება...
+            {method === 'card' ? 'გადამისამართება...' : 'ბანკის ფანჯარა იხსნება...'}
           </>
         ) : (
           METHOD_INFO[method].button
