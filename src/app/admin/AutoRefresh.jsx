@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-// Keeps the admin list fresh: on returning to the tab and every 30 seconds
+// Keeps the orders list fresh: on returning to the tab and every 30 seconds
 export default function AutoRefresh() {
   const router = useRouter()
   useEffect(() => {

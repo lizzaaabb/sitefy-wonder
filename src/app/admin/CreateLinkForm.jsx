@@ -11,7 +11,7 @@ export default function CreateLinkForm({ origin }) {
 
   return (
     <section className="adm-card">
-      <h2 className="adm-h2">ახალი ლინკი</h2>
+      <h2 className="adm-h2">დეტალები</h2>
 
       <form action={action} className="adm-form">
         <label className="adm-field">
@@ -59,6 +59,7 @@ export default function CreateLinkForm({ origin }) {
             {url}
           </p>
           <ShareButtons url={url} service={state.service} amountText={state.amountText} big />
+          <a className="adm-more" href="/admin/orders">ყველა შეკვეთა →</a>
         </div>
       )}
     </section>

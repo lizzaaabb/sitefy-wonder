@@ -56,7 +56,7 @@ export async function createLink(_prev, formData) {
     attempts: [],
     createdAt: new Date(),
   })
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
   return { ok: true, code, service, amountText: formatGel(amount) }
 }
 
@@ -65,7 +65,7 @@ export async function deleteLink(formData) {
   const id = String(formData.get('id') ?? '')
   if (!ObjectId.isValid(id)) return
   await (await paymentLinks()).deleteOne({ _id: new ObjectId(id) })
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
 }
 
 export async function setLinkActive(formData) {
@@ -77,5 +77,5 @@ export async function setLinkActive(formData) {
     { _id: new ObjectId(id), status: { $ne: 'paid' } },
     { $set: { status: active ? 'open' : 'cancelled' } }
   )
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
 }

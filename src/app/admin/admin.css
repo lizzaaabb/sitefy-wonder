@@ -549,3 +549,57 @@
     animation: none;
   }
 }
+
+/* admin: switch between "new link" and "orders" */
+.adm-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 18px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff06;
+}
+.adm-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffffff8c;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.adm-tabs a:hover {
+  color: #fff;
+}
+.adm-tabs a.is-on {
+  background: #fff;
+  color: #000;
+}
+.adm-tabs a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.adm-title + .adm-muted {
+  margin-top: 6px;
+}
+.adm-empty a,
+.adm-more {
+  color: #fff;
+}
+.adm-more {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13px;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+}
