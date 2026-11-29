@@ -10,6 +10,7 @@ import { logout } from './actions'
 import LoginForm from './LoginForm'
 import CreateLinkForm from './CreateLinkForm'
 import LinkRow from './LinkRow'
+import AutoRefresh from './AutoRefresh'
 
 export default function AdminPage() {
   return (
@@ -85,6 +86,7 @@ async function Admin() {
 
   return (
     <main className="adm">
+      <AutoRefresh />
       <header className="adm-top">
         <Brand />
         <form action={logout}>
