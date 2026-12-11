@@ -53,7 +53,21 @@ export default function PayBox({ code, methods, amount, bogClientId }) {
 
   // installment / BNPL: the bank's window opens here, the client picks months there
   const payByLoan = async () => {
-    // the bank's own window shows the months / conditions (and says itself if something is unavailable)
+    // Does the bank's calculator work for this shop? If not, go straight to the bank's payment
+    // page (installment only) - the client picks the months there.
+    const calc = await fetch('https://api.bog.ge/payments/v1/ecommerce/installment/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount, bnpl: method === 'bnpl', client_id: bogClientId }),
+    }).catch(() => null)
+    if (!calc?.ok) {
+      const data = await startPayment({ code, method })
+      if (!data.url) throw new Error('შეცდომა. სცადე თავიდან ან აირჩიე „ბარათით“.')
+      window.location.href = data.url
+      return
+    }
+
+    // the bank's own window shows the months / conditions
     let BOG
     try {
       BOG = await loadBogSdk(bogClientId)

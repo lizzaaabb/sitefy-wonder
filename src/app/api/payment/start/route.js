@@ -18,7 +18,8 @@ export async function POST(req) {
 
   // months + condition chosen in the bank's calculator
   let loan = null
-  if (LOAN_METHODS.has(method)) {
+  // no months yet = the client picks them on the bank's page
+  if (LOAN_METHODS.has(method) && body?.loan) {
     const month = Number(body?.loan?.month)
     if (!Number.isInteger(month) || month < 1 || month > 120) {
       return Response.json({ error: 'აირჩიე თვეების რაოდენობა' }, { status: 400 })
