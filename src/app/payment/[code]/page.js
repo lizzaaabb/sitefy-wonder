@@ -2,7 +2,7 @@ import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { paymentLinks } from '@/lib/payments/db'
 import { refreshLink } from '@/lib/payments/sync'
-import { formatGel } from '@/lib/payments/money'
+import { formatGel, ALL_METHODS } from '@/lib/payments/money'
 import { Shell, StatusIcon, Summary, Contact } from '../ui'
 import PayBox from './PayBox'
 
@@ -55,7 +55,7 @@ async function Payment({ params }) {
       <Summary link={link} />
       <p className="pay-amount">{formatGel(link.amount)}</p>
       <div className="pay-divider" />
-      <PayBox code={link.code} methods={link.methods} amount={link.amount} bogClientId={process.env.BOG_LOAN_CLIENT_ID || process.env.BOG_CLIENT_ID || ''} />
+      <PayBox code={link.code} methods={(link.methods || []).filter((m) => ALL_METHODS.includes(m)).length ? link.methods.filter((m) => ALL_METHODS.includes(m)) : ['card']} amount={link.amount} bogClientId={process.env.BOG_LOAN_CLIENT_ID || process.env.BOG_CLIENT_ID || ''} />
     </Shell>
   )
 }

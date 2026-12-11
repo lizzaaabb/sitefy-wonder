@@ -33,7 +33,7 @@ export async function POST(req) {
   if (!link) return Response.json({ error: 'ლინკი ვერ მოიძებნა' }, { status: 404 })
   if (link.status === 'paid') return Response.json({ error: 'ეს თანხა უკვე გადახდილია' }, { status: 409 })
   if (link.status !== 'open') return Response.json({ error: 'ლინკი აღარ არის აქტიური' }, { status: 409 })
-  if (!link.methods?.includes(method)) {
+  if (method === 'bnpl' || !link.methods?.includes(method)) {
     return Response.json({ error: 'გადახდის ეს გზა მიუწვდომელია' }, { status: 400 })
   }
 

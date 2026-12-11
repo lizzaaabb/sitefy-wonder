@@ -20,7 +20,8 @@ export function parseAmount(value) {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN
 }
 
-export const ALL_METHODS = ['card', 'bnpl', 'loan']
+// 'bnpl' (ნაწილ-ნაწილ) is switched off: only card + installment are offered
+export const ALL_METHODS = ['card', 'loan']
 
 export const METHOD_INFO = {
   card: {
