@@ -10,12 +10,18 @@ export const BOG_METHODS = {
   loan: ['bog_loan'],
 }
 
-let cached = null
+// The bank gave installment (განვადება / BNPL) its own client id.
+// BOG_LOAN_CLIENT_ID / BOG_LOAN_CLIENT_SECRET are used for those; card uses BOG_CLIENT_ID / BOG_CLIENT_SECRET.
+const cachedTokens = {}
+const credsFor = (kind) =>
+  kind === 'loan' && process.env.BOG_LOAN_CLIENT_ID && process.env.BOG_LOAN_CLIENT_SECRET
+    ? { id: process.env.BOG_LOAN_CLIENT_ID, secret: process.env.BOG_LOAN_CLIENT_SECRET }
+    : { id: process.env.BOG_CLIENT_ID, secret: process.env.BOG_CLIENT_SECRET }
 
-async function getToken() {
+async function getToken(kind = 'card') {
+  const { id, secret } = credsFor(kind)
+  const cached = cachedTokens[id]
   if (cached && cached.expires > Date.now() + 30_000) return cached.token
-  const id = process.env.BOG_CLIENT_ID
-  const secret = process.env.BOG_CLIENT_SECRET
   if (!id || !secret) throw new Error('BOG_CLIENT_ID / BOG_CLIENT_SECRET are not set')
 
   const res = await fetch(AUTH_URL, {
@@ -29,13 +35,13 @@ async function getToken() {
   })
   if (!res.ok) throw new Error(`BOG auth failed (${res.status})`)
   const data = await res.json()
-  cached = { token: data.access_token, expires: Date.now() + (data.expires_in || 300) * 1000 }
-  return cached.token
+  cachedTokens[id] = { token: data.access_token, expires: Date.now() + (data.expires_in || 300) * 1000 }
+  return cachedTokens[id].token
 }
 
 // Creates an order at the bank and returns the bank's payment page address
 export async function createBogOrder({ amount, title, externalId, method, urls, loan = null }) {
-  const token = await getToken()
+  const token = await getToken(method === 'card' ? 'card' : 'loan')
   const res = await fetch(`${API}/ecommerce/orders`, {
     method: 'POST',
     headers: {
@@ -74,11 +80,17 @@ export async function createBogOrder({ amount, title, externalId, method, urls, 
 
 // The bank's own record of an order: status, how it was paid, amount
 export async function getBogReceipt(orderId) {
-  const token = await getToken()
-  const res = await fetch(`${API}/receipt/${encodeURIComponent(orderId)}`, {
-    headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'ka' },
-    cache: 'no-store',
-  })
-  if (!res.ok) throw new Error(`BOG receipt failed (${res.status})`)
-  return res.json()
+  // the order may belong to the card account or to the installment account
+  let lastStatus = 0
+  for (const kind of ['card', 'loan']) {
+    const token = await getToken(kind)
+    const res = await fetch(`${API}/receipt/${encodeURIComponent(orderId)}`, {
+      headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'ka' },
+      cache: 'no-store',
+    })
+    if (res.ok) return res.json()
+    lastStatus = res.status
+    if (!process.env.BOG_LOAN_CLIENT_ID) break
+  }
+  throw new Error(`BOG receipt failed (${lastStatus})`)
 }
